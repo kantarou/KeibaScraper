@@ -7,6 +7,16 @@ import requests
 from keibascraper.helper import load_config
 from keibascraper.parse import parse_html, parse_json
 
+def get_tor_session():
+    import os
+    host = os.getenv('TOR_HOST', 'local')
+    session = requests.session()
+    session.proxies = {'http':  'socks5://{}:9050'.format(host),
+                       'https': 'socks5://{}:9050'.format(host)}
+    return session
+
+
+
 
 def load(data_type, entity_id):
     """
@@ -49,7 +59,8 @@ class BaseLoader:
         }
 
         try:
-            response = requests.get(url, headers=headers)
+            session = get_tor_session()
+            response = session.get(url, headers=headers)
             response.raise_for_status()
             response.encoding = 'EUC-JP'
             return response.text
@@ -138,7 +149,8 @@ class CalendarLoader:
 
     def load_contents(self, url):
         try:
-            response = requests.get(url)
+            session = get_tor_session()
+            response = session.get(url)
             response.encoding = 'EUC-JP'
             return response.text
         except requests.RequestException as e:
